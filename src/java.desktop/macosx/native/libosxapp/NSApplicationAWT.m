@@ -127,9 +127,10 @@ AWT_ASSERT_APPKIT_THREAD;
     NSDictionary * noOpenDict = [NSDictionary dictionaryWithObject:@"NO" forKey:@"NSTreatUnknownArgumentsAsOpen"];
     [defs registerDefaults:noOpenDict];
 
-    // An unbundled (command-line) java has no bundle identifier, so macOS logs a
+    // A command-line java (SUN_STANDARD launcher), unlike a packaged .app, makes macOS log a
     // state-restoration notice to stderr; register (not force) the default that stops it.
-    if ([[NSBundle mainBundle] bundleIdentifier] == nil) {
+    NSString * launcherType = [PropertiesUtilities javaSystemPropertyForKey:@"sun.java.launcher" withEnv:env];
+    if ([@"SUN_STANDARD" isEqualToString:launcherType]) {
         NSDictionary * ignoreStateDict = [NSDictionary dictionaryWithObject:@"YES" forKey:@"ApplePersistenceIgnoreState"];
         [defs registerDefaults:ignoreStateDict];
     }
