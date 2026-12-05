@@ -67,6 +67,14 @@ AWT_ASSERT_APPKIT_THREAD;
     dummyEventTimestamp = 0.0;
     seenDummyEventLock = nil;
 
+    // A command-line java (SUN_STANDARD launcher), unlike a packaged .app, makes macOS log a
+    // state-restoration notice to stderr. Set the default that stops it here, before [super init],
+    // so it is in place before AppKit reads it.
+    JNIEnv *env = [ThreadUtilities getJNIEnv];
+    NSString *launcherType = [PropertiesUtilities javaSystemPropertyForKey:@"sun.java.launcher" withEnv:env];
+    if ([@"SUN_STANDARD" isEqualToString:launcherType]) {
+        [[NSUserDefaults standardUserDefaults] registerDefaults:@{@"ApplePersistenceIgnoreState" : @"YES"}];
+    }
 
     // NSApplication will call _RegisterApplication with the application's bundle, but there may not be one.
     // So, we need to call it ourselves to ensure the app is set up properly.
@@ -126,14 +134,6 @@ AWT_ASSERT_APPKIT_THREAD;
     NSUserDefaults * defs = [NSUserDefaults standardUserDefaults];
     NSDictionary * noOpenDict = [NSDictionary dictionaryWithObject:@"NO" forKey:@"NSTreatUnknownArgumentsAsOpen"];
     [defs registerDefaults:noOpenDict];
-
-    // A command-line java (SUN_STANDARD launcher), unlike a packaged .app, makes macOS log a
-    // state-restoration notice to stderr; register (not force) the default that stops it.
-    NSString * launcherType = [PropertiesUtilities javaSystemPropertyForKey:@"sun.java.launcher" withEnv:env];
-    if ([@"SUN_STANDARD" isEqualToString:launcherType]) {
-        NSDictionary * ignoreStateDict = [NSDictionary dictionaryWithObject:@"YES" forKey:@"ApplePersistenceIgnoreState"];
-        [defs registerDefaults:ignoreStateDict];
-    }
 
     // Fix up the dock icon now that we are registered with CAS and the Dock.
     [self setDockIconWithEnv:env];
